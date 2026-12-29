@@ -1,0 +1,19 @@
+.github/workflows/deploy.yml
+  s_0df164855ed7d6::t_432ae1d049db34 1,10,13-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5cc0e321410d262c13a95f66d82f880cd2d5f80f",
+  "prompts": {},
+  "sessions": {
+    "s_0df164855ed7d6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c040-0999-7e62-a570-dc4a944f52c5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Mitchell Hynes <mitch@spellbook.legal>"
+    }
+  }
+}
