@@ -1,38 +1,34 @@
-name: Deploy signaling
-
+name: Retire Halo Workers
 on:
-  push:
-    branches: [main]
-    paths:
-      - "services/signaling/**"
-      - ".github/workflows/deploy.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: halo-signaling-production
   cancel-in-progress: false
-
 jobs:
-  deploy:
+  retire:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: services/signaling/package-lock.json
-      - run: npm ci
-        working-directory: services/signaling
-      - run: npm run check
-        working-directory: services/signaling
-      - name: Deploy Cloudflare Worker
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: services/signaling
-          command: deploy
+      - name: Remove the two retired Workers and verify absence
+        env:
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$ACCOUNT" = bea51ed443abd5b18e9e56723daa7a79
+          endpoint="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts"
+          request() {
+            curl -sS -X "$1" -H "Authorization: Bearer $TOKEN" "$endpoint$2"
+          }
+          list() {
+            request GET "" | jq -er 'if .success then [.result[].id | select(. == "halo-web" or . == "halo-web-signaling")] else error(.errors|tostring) end'
+          }
+          before=$(list)
+          echo "$before"
+          for name in halo-web halo-web-signaling; do
+            if jq -e --arg name "$name" 'index($name)' <<< "$before" >/dev/null; then
+              request DELETE "/$name" | jq '{success, errors}'
+            fi
+          done
+          list | jq -e 'length == 0'
